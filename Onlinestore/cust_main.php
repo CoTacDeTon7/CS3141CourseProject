@@ -1,17 +1,14 @@
 <?php
 session_start();
+require_once __DIR__ . '/db.php';
+
+if (!isset($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
 
 if (isset($_SESSION['role']) && $_SESSION['role'] === 'employee') {
     header('Location: emp_main.php');
     exit();
-}
-
-function connectDB() {
-    $cfg = parse_ini_file('/local/my_web_files/maseitz/db.ini');
-    return new PDO($cfg['dsn'], $cfg['username'], $cfg['password'], [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]);
 }
 
 function h($s) {
@@ -25,7 +22,7 @@ $view = $_GET['view'] ?? 'shop';
 $catId = isset($_GET['category_id']) && $_GET['category_id'] !== '' ? (int)$_GET['category_id'] : null;
 
 if (in_array($view, ['cart', 'orders']) && !$isLoggedIn) {
-    header('Location: login.php');
+    header('Location: ./login.php');
     exit();
 }
 
@@ -114,11 +111,14 @@ if ($isLoggedIn) {
         <?php if ($isLoggedIn): ?>
             <a href="cust_main.php?view=cart">Cart (<?= $cartCount ?>)</a>
             <a href="cust_main.php?view=orders">My orders</a>
-            <a href="login.php?action=change_password">Change password</a>
-            <a href="login.php?action=logout">Logout</a>
+            <a href="./login.php?action=change_password">Change password</a>
+            <form class="inline" method="post" action="./login.php">
+                <input type="hidden" name="csrf_token" value="<?= h($_SESSION['csrf_token']) ?>">
+                <button class="small" type="submit" name="logout">Logout</button>
+            </form>
         <?php else: ?>
-            <a href="login.php">Login</a>
-            <a href="login.php?action=register">Register</a>
+            <a href="./login.php">Login</a>
+            <a href="./login.php?action=register">Register</a>
         <?php endif; ?>
     </nav>
 </header>
@@ -219,7 +219,7 @@ if ($isLoggedIn) {
             </select>
             <button type="submit">Show products</button>
         </form>
-        <?php if (!$isLoggedIn): ?><p class="hint"><a href="login.php">Log in</a> to add products to your cart.</p><?php endif; ?>
+        <?php if (!$isLoggedIn): ?><p class="hint"><a href="./login.php">Log in</a> to add products to your cart.</p><?php endif; ?>
         <?php if ($catId !== null): ?>
             <?php
             $st = $dbh->prepare("SELECT product_id, product_name, current_price, current_stock FROM product WHERE category_id = ? AND is_discontinued = 0");
