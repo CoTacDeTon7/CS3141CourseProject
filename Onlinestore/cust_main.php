@@ -27,6 +27,11 @@ if (in_array($view, ['cart', 'orders']) && !$isLoggedIn) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $isLoggedIn) {
+    if (!hash_equals($_SESSION['csrf_token'], (string)($_POST['csrf_token'] ?? ''))) {
+        $_SESSION['msg'] = ['error', 'Session expired. Please try again.'];
+        header('Location: cust_main.php');
+        exit();
+    }
     $act = $_POST['action'] ?? '';
     $pid = (int)($_POST['product_id'] ?? 0);
 
@@ -153,6 +158,7 @@ if ($isLoggedIn) {
                         <td class="num">$<?= number_format($it['current_price'], 2) ?></td>
                         <td>
                             <form class="inline" method="post">
+                                <input type="hidden" name="csrf_token" value="<?= h($_SESSION['csrf_token']) ?>">
                                 <input type="hidden" name="action" value="update">
                                 <input type="hidden" name="product_id" value="<?= $it['product_id'] ?>">
                                 <input type="number" name="quantity" value="<?= $it['quantity'] ?>" min="1" required>
@@ -162,6 +168,7 @@ if ($isLoggedIn) {
                         <td class="num">$<?= number_format($sub, 2) ?></td>
                         <td>
                             <form class="inline" method="post">
+                                <input type="hidden" name="csrf_token" value="<?= h($_SESSION['csrf_token']) ?>">
                                 <input type="hidden" name="action" value="remove">
                                 <input type="hidden" name="product_id" value="<?= $it['product_id'] ?>">
                                 <button class="secondary small" type="submit">Remove</button>
@@ -172,6 +179,7 @@ if ($isLoggedIn) {
                 <tr class="total"><td colspan="3">Total</td><td class="num">$<?= number_format($total, 2) ?></td><td></td></tr>
             </table>
             <form class="inline" method="post">
+                <input type="hidden" name="csrf_token" value="<?= h($_SESSION['csrf_token']) ?>">
                 <input type="hidden" name="action" value="checkout">
                 <button type="submit">Check out</button>
                 <a class="button secondary" href="cust_main.php">Continue shopping</a>
@@ -235,6 +243,7 @@ if ($isLoggedIn) {
                         <?php if ($isLoggedIn): ?>
                             <td>
                                 <form class="inline" method="post" action="cust_main.php?category_id=<?= $catId ?>">
+                                    <input type="hidden" name="csrf_token" value="<?= h($_SESSION['csrf_token']) ?>">
                                     <input type="hidden" name="action" value="add">
                                     <input type="hidden" name="product_id" value="<?= $p['product_id'] ?>">
                                     <input type="number" name="quantity" value="1" min="1" required>

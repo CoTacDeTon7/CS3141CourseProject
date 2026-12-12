@@ -94,22 +94,35 @@ function registerCustomer(
     string $email,
     string $shippingAddress
 ): int {
-    $statement = connectDB()->prepare(
-        'INSERT INTO customers
-            (username, password_hash, first_name, last_name, email, shipping_address)
-         VALUES
-            (:username, :password_hash, :first_name, :last_name, :email, :shipping_address)'
-    );
-    $statement->execute([
-        'username' => $username,
-        'password_hash' => hash('sha256', $password),
-        'first_name' => $firstName,
-        'last_name' => $lastName,
-        'email' => $email,
-        'shipping_address' => $shippingAddress,
-    ]);
-
-    return (int)connectDB()->lastInsertId();
+    $connection = connectDB();
+    $connection->beginTransaction();
+    try {
+        $customerId = (int)$connection->query(
+            'SELECT COALESCE(MAX(customer_id), 0) + 1 FROM customers FOR UPDATE'
+        )->fetchColumn();
+        $statement = $connection->prepare(
+            'INSERT INTO customers
+                (customer_id, username, password_hash, first_name, last_name, email, shipping_address)
+             VALUES
+                (:customer_id, :username, :password_hash, :first_name, :last_name, :email, :shipping_address)'
+        );
+        $statement->execute([
+            'customer_id' => $customerId,
+            'username' => $username,
+            'password_hash' => hash('sha256', $password),
+            'first_name' => $firstName,
+            'last_name' => $lastName,
+            'email' => $email,
+            'shipping_address' => $shippingAddress,
+        ]);
+        $connection->commit();
+        return $customerId;
+    } catch (Throwable $e) {
+        if ($connection->inTransaction()) {
+            $connection->rollBack();
+        }
+        throw $e;
+    }
 }
 
 function changeUserPassword(
